@@ -1,30 +1,29 @@
-import java.math.BigDecimal;
-
-public class MainThread extends Thread {
+class MainThread extends Thread {
     private final int threadId;
-    private final BreakThread breakThread;
+    private final TimeManager manager;
 
-    public MainThread(int threadId, BreakThread breakThread) {
+    public MainThread(int threadId, TimeManager manager) {
         this.threadId = threadId;
-        this.breakThread = breakThread;
+        this.manager = manager;
     }
 
     @Override
     public void run() {
-        BigDecimal sum =  BigDecimal.ZERO;
+        long sum = 0;
         long count = 0;
-        int step = threadId + 1;
         long current = 0;
+        int step = threadId + 1;
 
-        do {
-            sum = sum.add(BigDecimal.valueOf(current));
+        while (!manager.shouldStop(threadId)) {
+            sum += current;
             count++;
             current += step;
-        } while (!breakThread.isCanBreak(threadId));
+        }
 
-        synchronized (BreakThread.syncLock) {
-            System.out.printf("Потік %d: сума=%s, елементів=%d%n",
-                    threadId + 1, sum.toPlainString(), count);
+        synchronized (TimeManager.syncLock) {
+            System.out.printf(
+                    "Потік %d: сума=%d, елементів=%d, час=%dмс%n",
+                    threadId + 1, sum, count, manager.getWorkTime(threadId));
         }
     }
 }

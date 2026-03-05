@@ -1,12 +1,16 @@
-public static void main(String[] args) {
-    int threadCount = 20;
+public class Main {
+    public static void main(String[] args) {
+        int threadCount = 20;
 
-    BreakThread breakThread = new BreakThread(threadCount);
+        TimeManager timeManager = new TimeManager(threadCount);
+        Thread managerThread = new Thread(timeManager);
 
-    Thread[] workers = new Thread[threadCount];
-    for (int i = 0; i < threadCount; i++) {
-        workers[i] = new MainThread(i, breakThread);
-        workers[i].start();
+        Thread[] workers = new Thread[threadCount];
+        for (int i = 0; i < threadCount; i++) {
+            workers[i] = new MainThread(i, timeManager);
+            workers[i].start();
+        }
+
+        managerThread.start();
     }
-    new Thread(breakThread).start();
 }

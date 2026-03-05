@@ -1,39 +1,57 @@
 import java.util.Random;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-public class BreakThread implements Runnable {
+class TimeManager implements Runnable {
+    private final long[] workTimesMs;
     private final AtomicBoolean[] canStops;
+    private final boolean[] alreadyStopped;
     private final int threadCount;
+
     private static final Random rand = new Random();
     public static final Object syncLock = new Object();
 
-    public BreakThread(int threadCount) {
+    public TimeManager(int threadCount) {
         this.threadCount = threadCount;
+        this.workTimesMs = new long[threadCount];
         this.canStops = new AtomicBoolean[threadCount];
+        this.alreadyStopped = new boolean[threadCount];
+
         for (int i = 0; i < threadCount; i++) {
+            workTimesMs[i] = (rand.nextInt(4) + 2) * 1000L;
             canStops[i] = new AtomicBoolean(false);
+            alreadyStopped[i] = false;
         }
     }
 
     @Override
     public void run() {
-        try {
+        long startTime = System.currentTimeMillis();
+        int stoppedCount = 0;
+
+        while (stoppedCount < threadCount) {
+            long elapsed = System.currentTimeMillis() - startTime;
+
             for (int i = 0; i < threadCount; i++) {
-                int delay = (rand.nextInt(4) + 2) * 1000;
-                Thread.sleep(delay);
+                if (!alreadyStopped[i] && elapsed >= workTimesMs[i]) {
+                    canStops[i].set(true);
+                    alreadyStopped[i] = true;
+                    stoppedCount++;
 
-                canStops[i].set(true);
-
-                synchronized (syncLock) {
-                    System.out.printf("Дозвіл для потоку %d (delay=%dms)%n", i + 1, delay);
+                    synchronized (syncLock) {
+                        System.out.printf(
+                                "TimeManager: сигнал потоку %d (delay=%dмс)%n",
+                                i + 1, workTimesMs[i]);
+                    }
                 }
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
         }
     }
 
-    public boolean isCanBreak(int threadId) {
-        return canStops[threadId].get();
+    public boolean shouldStop(int id) {
+        return canStops[id].get();
+    }
+
+    public long getWorkTime(int id) {
+        return workTimesMs[id];
     }
 }
